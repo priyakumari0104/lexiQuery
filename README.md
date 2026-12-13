@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Document Question Answering
 
 Upload a PDF or text document, ask a question in plain English, and get the answer sentence from the document with its source passage and a confidence score.
@@ -150,3 +151,79 @@ Example response from `/ask`:
 ## Author
 
 Priya Kumari
+=======
+# Document Question Answering System (Classical NLP in Pure Python)
+
+A fast, lightweight, and transparent Document Question Answering system built from scratch using classical Natural Language Processing algorithms in pure Python (no PyTorch, no TensorFlow, no HuggingFace, no spaCy, no NLTK, no external LLM/AI APIs, and no external vector databases).
+
+---
+
+## Architecture & Classical NLP Pipeline
+
+The core NLP pipeline is implemented entirely with Python standard libraries (`math`, `re`, `collections`, `heapq`, `sqlite3`, `json`) and `pypdf` for parsing PDF page content.
+
+### 1. Text Extraction & Cleaning (`backend/app/nlp/extract.py`)
+- **PDF Extraction**: Page-by-page extraction via `pypdf`, preserving accurate page coordinates for source attribution.
+- **Scanned PDF Rejection**: Detects un-extractable pages and alerts users with clear non-OCR error messages.
+- **Text Normalization**: Strips repetitive running headers and footers across pages, unifies unicode smart quotes (`“”‘’`) and dashes (`—–`), and heals words hyphenated at line wraps (`agree-\nment` $\to$ `agreement`).
+
+### 2. Preprocessing & Stemming (`backend/app/nlp/preprocess.py`)
+- **Custom Tokenizer**: Regex-based tokenization designed to preserve comma-formatted numbers (`25,000`), decimals (`3.5`), and currency notations.
+- **Rule-Based Suffix Stemmer**: Custom algorithm handling `-ies`, `-ing`, `-ed`, `-es`, `-s`, `-ly`, `-ment`, and `-ation` with stem length protections to avoid overstemming.
+  - *Guaranteed equivalence*: `rent`, `rents`, `rented`, and `renting` map to `rent`.
+- **Query Expansion**: Uses `backend/data/synonyms.json` to expand query terms with lower weighting ($0.5$).
+
+### 3. Sentence Splitting & Chunking (`backend/app/nlp/chunking.py`)
+- **Abbreviation-Aware Splitter**: Protects honorifics (`Mr.`, `Dr.`), legal/business markers (`No.`, `Rs.`, `e.g.`, `i.e.`), and numbered headings from splitting.
+- **Heading Context Tracking**: Captures section headings (e.g. `3. Monthly Rent`) and anchors them to subordinate sentences.
+- **Overlapping Chunks**: Groups sentences into $3$ to $5$ sentence chunks with $1$ sentence of overlap for context continuity.
+
+### 4. Indexing (`backend/app/nlp/index.py`)
+- **Inverted Index**: Term-to-postings mapping with term frequencies.
+- **BM25 Ranker**: Implemented from scratch ($k_1=1.5, b=0.75$) with standard Robertson-Spärck Jones IDF.
+- **TF-IDF with Sublinear Scaling**: Sublinear term frequency ($1 + \ln(\text{tf})$) and $L_2$ normalized vector representations.
+- **Bigram Index**: Adjacent token pairs for exact phrase and collocation matching.
+
+### 5. Hybrid Retrieval (`backend/app/nlp/retrieve.py`)
+- Combines normalized BM25 ($0.6$), TF-IDF cosine similarity ($0.4$), and bigram phrase match bonuses.
+- Returns top chunks restricted to the target `document_id`.
+
+### 6. Question Analysis (`backend/app/nlp/question.py`)
+- Classifies questions into `WHO`, `WHEN`, `WHERE`, `HOW_MUCH`, `HOW_MANY`, `WHY`, `HOW`, `DEFINITION`, `YES_NO`, or `OTHER`.
+- Maps questions to expected answer patterns and extracts target values for highlights.
+
+### 7. Answer Extraction (`backend/app/nlp/answer.py`)
+- Ranks candidate sentences based on stemmed IDF term coverage, synonym alignment, bigram phrase bonuses, pattern matches, heading matches, and sentence length penalties.
+- Computes confidence scores in $[0.0, 1.0]$. When confidence falls below the strict threshold or query is out of scope (e.g., *"What is the capital of France?"*), returns `"I couldn't find this in the document."` with an empty source list.
+
+### 8. Auxiliary NLP Endpoints
+- **Top Keywords (`/keywords`)**: Top $10$ TF-IDF keywords for the document.
+- **Extractive Summary (`/summary`)**: TextRank graph algorithm with custom power iteration (up to $30$ iterations) and TF-IDF cosine sentence similarities.
+- **Entity Extraction (`/entities`)**: Regex extractors for dates, money figures, emails, phone numbers, and percentages.
+
+---
+
+## API Contract
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/upload` | `POST` | Multipart form (`name`, and either `file` or `text`) |
+| `/documents` | `GET` | List all uploaded documents with chunk counts |
+| `/ask` | `POST` | JSON `{ document_id, question }` returning answer, highlight, confidence, and source passages |
+| `/documents/{id}/keywords` | `GET` | Top 10 TF-IDF terms for the document |
+| `/documents/{id}/summary` | `GET` | Extractive TextRank summary (5 sentences) |
+| `/documents/{id}/entities` | `GET` | Extracted dates, currency, emails, phones, and percentages |
+| `/documents/{id}` | `DELETE` | Deletes document and its chunks |
+
+---
+
+## Running Tests
+
+Run the full pytest suite:
+
+```bash
+npm run test:nlp
+# or directly:
+python3 -m pytest backend/tests/test_nlp.py -v
+```
+>>>>>>> e518a67 (first commit)

@@ -1,0 +1,6 @@
+{
+  "name": "Document QA System",
+  "description": "Classical NLP question answering system for documents with TF-IDF, BM25, query expansion, and rule-based answer extraction in pure Python.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
